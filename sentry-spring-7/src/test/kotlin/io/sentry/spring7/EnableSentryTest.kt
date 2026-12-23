@@ -1,16 +1,20 @@
 package io.sentry.spring7
 
+import com.google.common.truth.Truth
+import io.sentry.DataCategory
 import io.sentry.EventProcessor
 import io.sentry.IScopes
 import io.sentry.ITransportFactory
 import io.sentry.Integration
 import io.sentry.Sentry
 import io.sentry.SentryOptions
+import io.sentry.clientreport.DiscardReason
 import io.sentry.transport.ITransport
 import kotlin.test.Test
 import org.assertj.core.api.Assertions.assertThat
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.boot.context.annotation.UserConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
@@ -151,6 +155,22 @@ class EnableSentryTest {
         val options = it.getBean(SentryOptions::class.java)
         assertThat(options.beforeBreadcrumb).isEqualTo(beforeBreadcrumbCallback)
       }
+  }
+
+  @Test
+  fun `leaves onDiscard unset when no callback bean is provided`() {
+    contextRunner.run { Truth.assertThat(it.getBean(SentryOptions::class.java).onDiscard).isNull() }
+  }
+
+  @Test
+  fun `notifies the onDiscard callback bean when an error is discarded`() {
+    val callback = mock<SentryOptions.OnDiscardCallback>()
+    contextRunner.withBean(SentryOptions.OnDiscardCallback::class.java, { callback }).run {
+      val options = it.getBean(SentryOptions::class.java)
+      Truth.assertThat(options.onDiscard).isSameInstanceAs(callback)
+      options.clientReportRecorder.recordLostEvent(DiscardReason.QUEUE_OVERFLOW, DataCategory.Error)
+      verify(callback).execute(DiscardReason.QUEUE_OVERFLOW, DataCategory.Error, 1L)
+    }
   }
 
   @Test

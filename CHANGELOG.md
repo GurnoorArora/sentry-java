@@ -12,6 +12,7 @@
 ### Fixes
 
 - Session Replay: Stop linking errors to a replay that has already stopped, which made the replay look hours longer than it was ([#6991](https://github.com/getsentry/sentry-java/pull/6991))
+- Spring: Register `OnDiscardCallback` beans in Spring 7 and Spring Boot 4 ([#6905](https://github.com/getsentry/sentry-java/issues/6905))
 
 ## 8.69.1
 

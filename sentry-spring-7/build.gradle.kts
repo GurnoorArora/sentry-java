@@ -70,6 +70,7 @@ dependencies {
   testImplementation(libs.context.propagation)
   testImplementation(libs.graphql.java24)
   testImplementation(libs.kotlin.test.junit)
+  testImplementation(libs.google.truth)
   testImplementation(libs.mockito.kotlin)
   testImplementation(libs.mockito.core)
   testImplementation(libs.springboot4.starter.aspectj)

@@ -1,9 +1,11 @@
 package io.sentry.spring.boot4
 
 import com.acme.MainBootClass
+import com.google.common.truth.Truth
 import io.opentelemetry.api.OpenTelemetry
 import io.sentry.AsyncHttpTransportFactory
 import io.sentry.Breadcrumb
+import io.sentry.DataCategory
 import io.sentry.EventProcessor
 import io.sentry.FilterString
 import io.sentry.Hint
@@ -28,6 +30,7 @@ import io.sentry.SentryOptions
 import io.sentry.asyncprofiler.profiling.JavaContinuousProfiler
 import io.sentry.asyncprofiler.provider.AsyncProfilerProfileConverterProvider
 import io.sentry.checkEvent
+import io.sentry.clientreport.DiscardReason
 import io.sentry.opentelemetry.SentryAutoConfigurationCustomizerProvider
 import io.sentry.opentelemetry.agent.AgentMarker
 import io.sentry.protocol.SentryTransaction
@@ -499,6 +502,24 @@ class SentryAutoConfigurationTest {
         assertThat(it.getBean(SentryOptions::class.java).beforeBreadcrumb)
           .isInstanceOf(CustomBeforeBreadcrumbCallback::class.java)
       }
+  }
+
+  @Test
+  fun `leaves onDiscard unset when no callback bean is provided`() {
+    dsnEnabledRunner.run {
+      Truth.assertThat(it.getBean(SentryOptions::class.java).onDiscard).isNull()
+    }
+  }
+
+  @Test
+  fun `notifies the onDiscard callback bean when an error is discarded`() {
+    val callback = mock<SentryOptions.OnDiscardCallback>()
+    dsnEnabledRunner.withBean(SentryOptions.OnDiscardCallback::class.java, { callback }).run {
+      val options = it.getBean(SentryOptions::class.java)
+      Truth.assertThat(options.onDiscard).isSameInstanceAs(callback)
+      options.clientReportRecorder.recordLostEvent(DiscardReason.QUEUE_OVERFLOW, DataCategory.Error)
+      verify(callback).execute(DiscardReason.QUEUE_OVERFLOW, DataCategory.Error, 1L)
+    }
   }
 
   @Test
